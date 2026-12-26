@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenStick Mini Web Hosting — Tutorial Rust + SQLite + Cloudflare Tunnel</title>
+  <meta name="description" content="Panduan interaktif lengkap menjadikan modem OpenStick ARM64 menjadi server web hosting mini hemat daya menggunakan Rust, SQLite, domain murah, dan Cloudflare Tunnel tanpa perlu beli VPS." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Mobile Topbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menuToggle" class="icon-btn mobile-only" aria-label="Buka navigasi" title="Menu">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a href="#hero" class="brand">
+        <span class="brand-badge">🦀</span>
+        <span class="brand-text">
+          <strong>OpenStick</strong><span>Rust Host</span>
+        </span>
+      </a>
+    </div>
+
+    <div class="topbar-search">
+      <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="search" id="searchInput" placeholder="Cari langkah, perintah, error... (tekan /)" aria-label="Cari materi tutorial" />
+      <kbd class="kbd-hint">/</kbd>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="configModalBtn" class="btn btn-outline btn-sm" title="Sesuaikan domain, IP, dan port agar semua perintah otomatis terisi">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Konfigurasi Saya</span>
+      </button>
+      <button id="themeToggle" class="icon-btn" aria-label="Ganti tema gelap atau terang" title="Ganti Tema">
+        <svg class="icon-sun" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Daftar Isi Tutorial">
+      <div class="progress-card">
+        <div class="progress-header">
+          <span class="progress-label">Progres Belajar</span>
+          <span class="progress-pct" id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+        <div class="progress-footer">
+          <span id="progressCount">0 / 7 tahap selesai</span>
+          <button id="resetProgressBtn" class="text-btn" title="Reset progres checklist">Reset</button>
+        </div>
+      </div>
+
+      <nav class="toc" id="tocNav">
+        <div class="toc-group-label">Pengantar &amp; Simulasi</div>
+        <a href="#hero" class="toc-link active" data-section="hero">
+          <span class="toc-dot"></span><span>Ringkasan &amp; Keunggulan</span>
+        </a>
+        <a href="#arsitektur" class="toc-link" data-section="arsitektur">
+          <span class="toc-dot"></span><span>Arsitektur Interaktif</span>
+        </a>
+        <a href="#kalkulator" class="toc-link" data-section="kalkulator">
+          <span class="toc-dot"></span><span>Kalkulator Biaya vs VPS</span>
+        </a>
+
+        <div class="toc-group-label">Tutorial Langkah demi Langkah</div>
+        <a href="#step-1" class="toc-link" data-section="step-1" data-step="1">
+          <span class="toc-num">1</span><span>Persiapan OpenStick &amp; OS</span>
+        </a>
+        <a href="#step-2" class="toc-link" data-section="step-2" data-step="2">
+          <span class="toc-num">2</span><span>Optimasi RAM &amp; eMMC 24/7</span>
+        </a>
+        <a href="#step-3" class="toc-link" data-section="step-3" data-step="3">
+          <span class="toc-num">3</span><span>Coding Web Rust + SQLite</span>
+        </a>
+        <a href="#step-4" class="toc-link" data-section="step-4" data-step="4">
+          <span class="toc-num">4</span><span>Cross-Compile &amp; Deploy</span>
+        </a>
+        <a href="#step-5" class="toc-link" data-section="step-5" data-step="5">
+          <span class="toc-num">5</span><span>Domain Murah &amp; Cloudflare</span>
+        </a>
+        <a href="#step-6" class="toc-link" data-section="step-6" data-step="6">
+          <span class="toc-num">6</span><span>Cloudflare Tunnel Anti-CGNAT</span>
+        </a>
+        <a href="#step-7" class="toc-link" data-section="step-7" data-step="7">
+          <span class="toc-num">7</span><span>Monitoring, Backup &amp; Aman</span>
+        </a>
+
+        <div class="toc-group-label">Referensi</div>
+        <a href="#troubleshooting" class="toc-link" data-section="troubleshooting">
+          <span class="toc-dot"></span><span>Troubleshooting &amp; FAQ</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="active-config-pill" id="activeConfigSummary">
+          <div><small>Domain aktif:</small> <code class="cfg-domain">app.domainku.my.id</code></div>
+          <div><small>Target SSH:</small> <code class="cfg-ssh">root@192.168.68.1</code></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="content" id="mainContent">
+      <!-- Search results banner (hidden unless searching) -->
+      <div class="search-status hidden" id="searchStatus">
+        <span id="searchStatusText"></span>
+        <button id="clearSearchBtn" class="btn btn-sm btn-outline">Hapus Pencarian</button>
+      </div>
+
+      <!-- HERO SECTION -->
+      <section id="hero" class="section hero-section" data-searchable="openstick modem hosting mini hemat daya rust sqlite cloudflare tunnel tanpa vps arm64 msm8916">
+        <div class="hero-badges">
+          <span class="pill pill-rust">🦀 Rust + Axum</span>
+          <span class="pill pill-sqlite">🗄️ SQLite WAL</span>
+          <span class="pill pill-cf">☁️ Cloudflare Tunnel</span>
+          <span class="pill pill-eco">⚡ ~1.8 Watt · Tanpa VPS</span>
+        </div>
+
+        <h1 class="hero-title">
+          Ubah Modem <span class="gradient-text">OpenStick</span> Jadi Web Hosting Mini Hemat Daya
+        </h1>
+
+        <p class="hero-lead">
+          Tutorial lengkap dari nol sampai online HTTPS publik. Tanpa sewa VPS bulanan, tanpa IP Publik, dan tanpa port-forwarding. Cukup modem 4G Linux <strong>OpenStick (ARM64)</strong> seharga ~Rp120 ribuan, aplikasi binary super irit berbasis <strong>Rust + SQLite</strong>, domain murah <strong>.my.id</strong>, dan <strong>Cloudflare Tunnel</strong> gratis!
+        </p>
+
+        <div class="hero-cta">
+          <a href="#step-1" class="btn btn-primary">Mulai Tutorial Sekarang →</a>
+          <a href="#kalkulator" class="btn btn-outline">Hitung Hemat Biaya vs VPS</a>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">⚡</div>
+            <div class="stat-val">1.5 – 2.5 W</div>
+            <div class="stat-desc">Listrik hanya ~Rp2.000/bulan nyala 24 jam nonstop</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🧠</div>
+            <div class="stat-val">~8 MB RAM</div>
+            <div class="stat-desc">Binary Rust + SQLite super ringan di RAM 512MB</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🌐</div>
+            <div class="stat-val">~Rp20rb / thn</div>
+            <div class="stat-desc">Cukup beli domain murah (.my.id / .biz.id), SSL gratis</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🛡️</div>
+            <div class="stat-val">Anti-CGNAT</div>
+            <div class="stat-desc">Cloudflare Tunnel menembus NAT ISP &amp; jaringan 4G</div>
+          </div>
+        </div>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">💡 Fitur Pintar di Halaman Ini</div>
+          <p>
+            Klik tombol <strong>Konfigurasi Saya</strong> di pojok kanan atas untuk memasukkan domain, IP OpenStick, nama aplikasi, dan port milikmu. Seluruh perintah terminal, file <code>systemd</code>, dan konfigurasi <code>cloudflared</code> di halaman ini akan otomatis menyesuaikan!
+          </p>
+        </div>
+      </section>
+
+      <!-- ARCHITECTURE SECTION -->
+      <section id="arsitektur" class="section" data-searchable="arsitektur alur trafik diagram visitor browser domain cloudflare tunnel openstick arm64 rust axum sqlite wal">
+        <div class="section-head">
+          <span class="eyebrow">Konsep Dasar</span>
+          <h2>Arsitektur Sistem Interaktif</h2>
+          <p>Klik setiap komponen pada diagram di bawah untuk melihat peran, spesifikasi, dan alasan teknis pemilihannya.</p>
+        </div>
+
+        <div class="arch-diagram" role="list" aria-label="Diagram alur arsitektur hosting OpenStick">
+          <button class="arch-node active" data-node="visitor" type="button">
+            <span class="arch-emoji">🌍</span>
+            <strong>Pengunjung</strong>
+            <small>Browser HTTPS</small>
+          </button>
+          <span class="arch-arrow" aria-hidden="true">→</span>
+          <button class="arch-node" data-node="cloudflare" type="button">
+            <span class="arch-emoji">☁️</span>
+            <strong>Cloudflare Edge</strong>
+            <small>DNS · SSL · WAF</small>
+          </button>
+          <span class="arch-arrow" aria-hidden="true">⇄</span>
+          <button class="arch-node" data-node="tunnel" type="button">
+            <span class="arch-emoji">🚇</span>
+            <strong>cloudflared</strong>
+            <small>Tunnel Outbound</small>
+          </button>
+          <span class="arch-arrow" aria-hidden="true">→</span>
+          <button class="arch-node" data-node="rust" type="button">
+            <span class="arch-emoji">🦀</span>
+            <strong>Rust Web App</strong>
+            <small>127.0.0.1:<span class="cfg-port">3000</span></small>
+          </button>
+          <span class="arch-arrow" aria-hidden="true">→</span>
+          <button class="arch-node" data-node="sqlite" type="button">
+            <span class="arch-emoji">🗄️</span>
+            <strong>SQLite DB</strong>
+            <small>WAL · 1 File</small>
+          </button>
+        </div>
+
+        <div class="arch-detail-card" id="archDetailCard">
+          <!-- Populated by app.js -->
+        </div>
+
+        <div class="compare-mini-grid">
+          <div class="card">
+            <h3>Kenapa Rust + SQLite di OpenStick?</h3>
+            <ul class="check-list">
+              <li><strong>Tanpa Runtime Berat:</strong> Tidak butuh JVM, Node.js, PHP-FPM, atau Docker daemon yang memakan ratusan MB RAM.</li>
+              <li><strong>Single Binary:</strong> Hasil kompilasi hanya 1 file executable (±4–8 MB) — tinggal salin dan jalankan.</li>
+              <li><strong>Database Embedded:</strong> SQLite berjalan di dalam proses Rust yang sama, bebas overhead MySQL/PostgreSQL (~150MB+ RAM).</li>
+              <li><strong>Kencang di ARM64:</strong> Cortex-A53 1.2GHz tetap sanggup melayani ratusan request per detik dengan Rust (Axum/Tokio).</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Spesifikasi Umum Modem OpenStick</h3>
+            <table class="spec-table">
+              <tbody>
+                <tr><td>Model Populer</td><td>UZ801, UFI001C, UFI003, SP970</td></tr>
+                <tr><td>Chipset / CPU</td><td>Qualcomm MSM8916 (4x ARM Cortex-A53 64-bit)</td></tr>
+                <tr><td>RAM / Storage</td><td>512 MB LPDDR3 / 4 GB eMMC</td></tr>
+                <tr><td>Sistem Operasi</td><td>Debian ARM64 (OpenStick / HandsomeMod)</td></tr>
+                <tr><td>Konektivitas</td><td>Wi-Fi 2.4GHz, 4G LTE (SIM), USB RNDIS</td></tr>
+                <tr><td>Konsumsi Daya</td><td>~1.5W – 2.5W (5V via charger USB biasa)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- COST & POWER CALCULATOR -->
+      <section id="kalkulator" class="section" data-searchable="kalkulator biaya listrik daya watt pln kwh harga vps domain murah balik modal bep hemat">
+        <div class="section-head">
+          <span class="eyebrow">Simulasi Nyata</span>
+          <h2>Kalkulator Biaya &amp; Daya: OpenStick vs VPS</h2>
+          <p>Geser slider di bawah untuk menghitung perkiraan biaya listrik 24/7, domain murah, dan seberapa cepat modal OpenStick balik dibanding sewa VPS.</p>
+        </div>
+
+        <div class="calc-grid">
+          <div class="card calc-controls">
+            <h3>Parameter Simulasi</h3>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <label for="calcHardware">Harga Modem OpenStick (+ Heatsink/Charger)</label>
+                <strong id="valHardware">Rp135.000</strong>
+              </div>
+              <input type="range" id="calcHardware" min="70000" max="350000" step="5000" value="135000" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <label for="calcWatt">Konsumsi Daya Rata-rata OpenStick</label>
+                <strong id="valWatt">1.8 Watt</strong>
+              </div>
+              <input type="range" id="calcWatt" min="1.0" max="5.0" step="0.1" value="1.8" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <label for="calcTariff">Tarif Listrik PLN (per kWh)</label>
+                <strong id="valTariff">Rp1.445</strong>
+              </div>
+              <input type="range" id="calcTariff" min="1000" max="2000" step="15" value="1445" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <label for="calcDomain">Harga Domain Murah per Tahun (.my.id / .biz.id)</label>
+                <strong id="valDomain">Rp20.000</strong>
+              </div>
+              <input type="range" id="calcDomain" min="12000" max="200000" step="5000" value="20000" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-label">
+                <label for="calcVps">Biaya Sewa VPS per Bulan (Pembanding)</label>
+                <strong id="valVps">Rp80.000</strong>
+              </div>
+              <input type="range" id="calcVps" min="35000" max="300000" step="5000" value="80000" />
+            </div>
+          </div>
+
+          <div class="card calc-results">
+            <h3>Hasil Perbandingan</h3>
+
+            <div class="calc-highlight-row">
+              <div class="calc-kpi">
+                <span>Listrik OpenStick / Bulan</span>
+                <strong id="resPowerMonth">Rp1.873</strong>
+                <small id="resKwhMonth">1.30 kWh / bulan</small>
+              </div>
+              <div class="calc-kpi accent">
+                <span>Balik Modal (BEP)</span>
+                <strong id="resBep">1.7 Bulan</strong>
+                <small>Setelah itu super irit!</small>
+              </div>
+            </div>
+
+            <div class="bar-compare">
+              <div class="bar-item">
+                <div class="bar-head">
+                  <span>Total Tahun ke-1 — <strong>OpenStick</strong> (Alat + Listrik + Domain)</span>
+                  <strong id="resOsYear1">Rp177.476</strong>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-eco" id="barOs1" style="width: 20%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-head">
+                  <span>Total Tahun ke-1 — <strong>VPS</strong> (12 bln + Domain)</span>
+                  <strong id="resVpsYear1">Rp980.000</strong>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-vps" id="barVps1" style="width: 100%"></div></div>
+              </div>
+            </div>
+
+            <div class="savings-box">
+              <div>
+                <span>Hemat Tahun ke-1:</span>
+                <strong id="resSave1">Rp802.524</strong>
+              </div>
+              <div>
+                <span>Hemat 3 Tahun:</span>
+                <strong id="resSave3">Rp2.677.572</strong>
+              </div>
+            </div>
+
+            <p class="calc-note">
+              * Asumsi OpenStick terhubung ke Wi-Fi rumah yang sudah ada. Cloudflare Free Plan + Cloudflare Tunnel biayanya <strong>Rp0</strong>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 1 -->
+      <section id="step-1" class="section step-section" data-step="1" data-searchable="tahap 1 persiapan openstick debian ssh wifi nmcli nmtui aarch64 ram emmc hardware">
+        <div class="step-header">
+          <div>
+            <span class="step-badge">Tahap 1 dari 7</span>
+            <h2>Persiapan Hardware &amp; OS OpenStick</h2>
+          </div>
+          <label class="done-toggle">
+            <input type="checkbox" class="step-check" data-step="1" />
+            <span>Tandai Selesai</span>
+          </label>
+        </div>
+
+        <p>
+          Pastikan modem OpenStick kamu sudah ter-flash OS <strong>Debian ARM64</strong> (misalnya image OpenStick / HandsomeMod / Debian Bookworm MSM8916) dan sudah bisa diakses lewat SSH.
+        </p>
+
+        <div class="checklist-card">
+          <h4>Yang Perlu Disiapkan Sebelum Mulai:</h4>
+          <ul class="check-list">
+            <li>Modem OpenStick (UZ801 / UFI001C / UFI003) dengan Debian Linux ARM64 aktif.</li>
+            <li>Adaptor charger <strong>5V 2A</strong> stabil (hindari colok ke port USB TV/router yang arusnya kecil agar tidak restart sendiri).</li>
+            <li>Heatsink aluminium kecil (atau buka penutup plastik modem) untuk pembuangan panas 24/7.</li>
+            <li>PC/Laptop (Linux, Windows WSL2, atau macOS) untuk <em>cross-compile</em> aplikasi Rust.</li>
+            <li>Koneksi Wi-Fi rumah (disarankan) atau kartu SIM 4G aktif.</li>
+          </ul>
+        </div>
+
+        <h3>1.1 Masuk ke OpenStick via SSH &amp; Cek Spesifikasi</h3>
+        <p>Hubungkan OpenStick ke PC via USB (biasanya IP default <code>192.168.68.1</code>) atau lewat jaringan Wi-Fi lokal, lalu login SSH:</p>
+
+        <div class="code-block">
+          <div class="code-head">
+            <span class="code-lang">bash · PC/Laptop</span>
+            <button class="copy-btn" type="button">Salin</button>
+          </div>
+          <pre><code data-tpl="ssh {{SSH_USER}}@{{OPENSTICK_IP}}
+
+# Setelah masuk ke OpenStick, cek arsitektur, RAM, dan sisa eMMC:
+uname -a
+free -h
+df -h /"></code></pre>
+        </div>
+
+        <p>Pastikan output <code>uname -a</code> menampilkan <strong><code>aarch64</code></strong>. Ini memastikan arsitektur 64-bit ARM sehingga kompatibel dengan binary <code>aarch64-unknown-linux-musl</code> dan <code>cloudflared-linux-arm64</code>.</p>
+
+        <h3>1.2 Hubungkan OpenStick ke Wi-Fi Rumah (Mode Client)</h3>
+        <p>Agar modem bisa dicolok ke charger mana saja tanpa menempel di laptop, sambungkan ke Wi-Fi rumah menggunakan <code>nmcli</code> (NetworkManager):</p>
+
+        <div class="code-block">
+          <div class="code-head">
+            <span class="code-lang">bash · OpenStick</span>
+            <button class="copy-btn" type="button">Salin</button>
+          </div>
+          <pre><code data-tpl="# Scan jaringan Wi-Fi sekitar
+nmcli device wifi list
+
+# Sambungkan ke Wi-Fi rumah (ganti NAMA_WIFI dan PASSWORD_WIFI)
+nmcli device wifi connect &quot;NAMA_WIFI&quot; password &quot;PASSWORD_WIFI&quot;
+
+# Cek IP lokal Wi-Fi yang didapat (catatan: catat IP ini untuk SSH nanti)
+ip -4 addr show wlan0
+
+# Uji koneksi internet
+ping -c 3 1.1.1.1"></code></pre>
+        </div>
+
+        <div class="callout callout-info">
+          <div class="callout-title">ℹ️ Tip Jaringan Stabil</div>
+          <p>
+            Jika OpenStick memakai Wi-Fi rumah dan <strong>tidak memakai SIM card 4G</strong>, kamu bisa mematikan layanan <code>ModemManager</code> dan radio seluler agar suhu lebih dingin dan RAM lebih hemat!
+          </p>
+        </div>
+      </section>
+
+      <!-- STEP 2 -->
+      <section id="step-2" class="section step-section" data-step="2" data-searchable="tahap 2 optimasi ram zram emmc tmpfs journald swap hemat daya suhu dingin 24/7">
+        <div class="step-header">
+          <div>
+            <span class="step-badge">Tahap 2 dari 7</span>
+            <h2>Optimasi RAM 512MB &amp; eMMC 4GB untuk 24/7</h2>
+          </div>
+          <label class="done-toggle">
+            <input type="checkbox" class="step-check" data-step="2" />
+            <span>Tandai Selesai</span>
+          </label>
+        </div>
+
+        <p>
+          Kelemahan utama OpenStick adalah <strong>RAM 512MB</strong> dan <strong>eMMC 4GB</strong> yang punya batas siklus tulis (<em>write cycles</em>). Lakukan 3 optimasi wajib berikut sebelum menaruh web server.
+        </p>
+
+        <h3>2.1 Update Paket Minimal &amp; Pasang ZRAM</h3>
+        <p><strong>ZRAM</strong> membuat swap terkompresi di dalam RAM (bukan di eMMC), sehingga RAM terasa lebih lega tanpa mempercepat keausan eMMC.</p>
+
+        <div class="code-block">
+          <div class="code-head">
+            <span class="code-lang">bash · OpenStick</span>
+            <button class="copy-btn" type="button">Salin</button>
+          </div>
+          <pre><code data-tpl="sudo apt update &amp;&amp; sudo apt install -y --no-install-recommends curl ca-certificates sqlite3 zram-tools
+
+# Konfigurasi ZRAM sebesar 50% RAM dengan kompresi zstd/lz4
+sudo tee /etc/default/zramswap &gt; /dev/null &lt;&lt;'EOF'
+ALGO=lz4
+PERCENT=50
+PRIORITY=100
+EOF
+
+sudo systemctl restart zramswap
+swapon --show"></code></pre>
+        </div>
+
+        <h3>2.2 Kurangi Penulisan Log ke eMMC (Journald di RAM)</h3>
+        <p>Atur <code>systemd-journald</code> supaya log disimpan di RAM (<code>volatile</code>) dengan batas maksimal 24 MB. Hasilnya: eMMC awet bertahun-tahun dan storage tidak akan tiba-tiba penuh karena log.</p>
+
+        <div class="code-block">
+          <div class="code-head">
+            <span class="code-lang">bash · OpenStick</span>
+            <button class="copy-btn" type="button">Salin</button>
+          </div>
+          <pre><code data-tpl="sudo mkdir -p /etc/systemd/journald.conf.d
+sudo tee /etc/systemd/journald.conf.d/low-wear.conf &gt; /dev/null &lt;&lt;'EOF'
+[Journal]
+Storage=volatile
+RuntimeMaxUse=24M
+EOF
+
+sudo systemctl restart systemd-journald
+# Bersihkan cache apt agar storage eMMC lega
+sudo apt clean &amp;&amp; sudo rm -rf /var/lib/apt/lists/*"></code></pre>
+        </div>
+
+        <h3>2.3 (Opsional) Matikan Layanan Tak Terpakai</h3>
+        <p>Jika OpenStick hanya terhubung lewat Wi-Fi (tanpa kartu SIM 4G), nonaktifkan <code>ModemManager</code> untuk menghemat ±15–25 MB RAM dan mengurangi panas chip modem:</p>
+
+        <div class="code-block">
+          <div class="code-head">
+            <span class="code-lang">bash · OpenStick</span>
+            <button class="copy-btn" type="button">Salin</button>
+          </div>
+          <pre><code data-tpl="sudo systemctl disable --now ModemManager 2&gt;/dev/null || true
+# Pastikan zona waktu WIB (atau sesuaikan WITA/WIT)
+sudo timedatectl set-timezone Asia/Jakarta"></code></pre>
+        </div>
+      </section>
+
+      <!-- STEP 3 -->
+      <section id="step-3" class="section step-section" data-step="3" data-searchable="tahap 3 rust sqlite axum tokio rusqlite cargo toml main rs wal mode web app api">
+        <div class="step-header">
+          <div>
+            <span class="step-badge">Tahap 3 dari 7</span>
+            <h2>Membuat Aplikasi Web Rust + SQLite (di PC/Laptop)</h2>
+          </div>
+          <label class="done-toggle">
+            <input type="checkbox" class="step-check" data-step="3" />
+            <span>Tandai Selesai</span>
+          </label>
+        </div>
+
+        <div class="callout callout-warn">
+          <div class="callout-title">⚠️ Penting: Jangan Compile Rust di Dalam OpenStick!</div>
+          <p>
+            Proses kompilasi <code>cargo build --release</code> membutuhkan RAM 1–2 GB dan ruang disk ratusan MB. Selalu bangun kode Rust di <strong>PC/Laptop</strong> kamu lalu lakukan <em>cross-compile</em> ke ARM64, sehingga di OpenStick cukup menaruh 1 file binary jadi.
+          </p>
+        </div>
+
+        <h3>3.1 Inisialisasi Proyek Rust</h3>
+        <p>Jika belum punya Rust di PC/Laptop, pasang dulu via <a href="https://rustup.rs" target="_blank" rel="noopener noreferrer">rustup.rs</a>. Lalu buat proyek baru:</p>
+
+        <div class="code-block">
+          <div class="code-head">
+            <span class="code-lang">bash · PC/Laptop</span>
+            <button class="copy-btn" type="button">Salin</button>
+          </div>
+          <pre><code data-tpl="cargo new {{APP_NAME}}
+cd {{APP_NAME}}"></code></pre>
+        </div>
+
+        <h3>3.2 Konfigurasi <code>Cargo.toml</code> (Super Ramping + SQLite Bundled)</h3>
+        <p>
+          Fitur <code>bundled</code> pada <code>rusqlite</code> akan menyertakan mesin SQLite langsung di dalam binary Rust sehingga tidak bergantung pada library <code>libsqlite3.so</code> di sistem target. Profil <code>[profile.release]</code> di bawah memangkas ukuran binary hingga ±60%.
+        </p>
+
+        <div class="code-block">
+          <div class="code-head">
+            <span class="code-lang">toml · Cargo.toml</span>
+            <button class="copy-btn" type="button">Salin</button>
+          </div>
+          <pre><code data-tpl="[package]
+name = &quot;{{APP_NAME}}&quot;
+version = &quot;0.1.0&quot;
+edition = &quot;2021&quot;
+
+[dependencies]
+axum = &quot;0.7&quot;
+tokio = { version = &quot;1&quot;, features = [&quot;rt-multi-thread&quot;, &quot;macros&quot;, &quot;net&quot;] }
+rusqlite = { version = &quot;0.32&quot;, features = [&quot;bundled&quot;] }
+serde = { version = &quot;1&quot;, features = [&quot;derive&quot;] }
+
+[profile.release]
+opt-level = &quot;z&quot;     # Optimasi ukuran binary sekecil mungkin
+lto = true          # Link-Time Optimization
+codegen-units = 1   # Kompilasi lebih rapat
+strip = true        # Buang debug symbols
+panic = &quot;abort&quot;     # Kurangi overhead unwinding"></code></pre>
+        </div>
+
+        <h3>3.3 Kode Lengkap <code>src/main.rs</code> (Web App + REST API + SQLite WAL)</h3>
+        <p>
+          Contoh di bawah adalah aplikasi <strong>Mini Notes / Guestbook Web App</strong> lengkap (HTML UI + REST API JSON + SQLite WAL mode + endpoint <code>/health</code>) yang hanya memakan ±8 MB RAM saat dijalankan di OpenStick.
+        </p>
+
+        <div class="code-block">
+          <div class="code-head">
+            <span class="code-lang">rust · src/main.rs</span>
+            <button class="copy-btn" type="button">Salin</button>
+          </div>
+          <pre><code data-tpl="use axum::{
+    extract::{Path, State},
+    http::StatusCode,
+    response::Html,
+    routing::{delete, get},
+    Json, Router,
+};
+use rusqlite::{params, Connection};
+use serde::{Deserialize, Serialize};
+use std::sync::{Arc, Mutex};
+
+#[derive(Clone)]
+struct AppState {
+    db: Arc&lt;Mutex&lt;Connection&gt;&gt;,
+}
+
+#[derive(Serialize)]
+struct Note {
+    id: i64,
+    author: String,
+    message: String,
+    created_at: String,
+}
+
+#[derive(Deserialize)]
+struct NewNote {
+    author: String,
+    message: String,
+}
+
+fn init_db(path: &amp;str) -&gt; Connection {
+    let conn = Connection::open(path).expect(&quot;Gagal membuka database SQLite&quot;);
+    // WAL mode: jauh lebih cepat untuk read/write bersamaan &amp; lebih ramah eMMC
+    conn.execute_batch(
+        &quot;PRAGMA journal_mode = WAL;
+         PRAGMA synchronous = NORMAL;
+         PRAGMA busy_timeout = 5000;
+         PRAGMA cache_size = -2000;
+         CREATE TABLE IF NOT EXISTS notes (
+             id INTEGER PRIMARY KEY AUTOINCREMENT,
+             author TEXT NOT NULL,
+             message TEXT NOT NULL,
+             created_at TEXT NOT NULL DEFAULT (datetime('now', '+7 hours'))
+         );&quot;,
+    )
+    .expect(&quot;Gagal inisialisasi tabel SQLite&quot;);
+    conn
+}
+
+async fn index() -&gt; Html&lt;&amp;'static str&gt; {
+    Html(r#&quot;&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;id&quot;&gt;&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;OpenStick Rust + SQLite Mini Host&lt;/title&gt;
+&lt;style&gt;
+  body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;max-width:680px;margin:2rem auto;padding:0 1rem}
+  h1{color:#fb923c} form{display:grid;gap:.6rem;margin-bottom:1.5rem}
+  input,textarea,button{padding:.7rem;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;font:inherit}
+  button{background:#f97316;border:none;font-weight:700;cursor:pointer}
+  .note{background:#1e293b;padding:1rem;border-radius:10px;margin-bottom:.75rem;border:1px solid #334155}
+  .meta{font-size:.8rem;color:#94a3b8;display:flex;justify-content:space-between}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;
+&lt;h1&gt;🦀 Hosting Mini di Modem OpenStick&lt;/h1&gt;
+&lt;p&gt;Berjalan di ARM64 (512MB RAM) dengan Rust + SQLite + Cloudflare Tunnel.&lt;/p&gt;
+&lt;form id=&quot;f&quot;&gt;
+  &lt;input id=&quot;author&quot; placeholder=&quot;Nama kamu&quot; required maxlength=&quot;40&quot;/&gt;
+  &lt;textarea id=&quot;msg&quot; rows=&quot;3&quot; placeholder=&quot;Tulis catatan...&quot; required maxlength=&quot;300&quot;&gt;&lt;/textarea&gt;
+  &lt;button type=&quot;submit&quot;&gt;Simpan ke SQLite&lt;/button&gt;
+&lt;/form&gt;
+&lt;div id=&quot;list&quot;&gt;&lt;/div&gt;
+&lt;script&gt;
+async function load(){
+  const res = await fetch('/api/notes'); const data = await res.json();
+  document.getElementById('list').innerHTML = data.map(n =&gt;
+    `&lt;div class=&quot;note&quot;&gt;&lt;div class=&quot;meta&quot;&gt;&lt;strong&gt;${esc(n.author)}&lt;/strong&gt;&lt;span&gt;${n.created_at} WIB&lt;/span&gt;&lt;/div&gt;&lt;p&gt;${esc(n.message)}&lt;/p&gt;&lt;/div&gt;`
+  ).join('') || '&lt;p&gt;Belum ada catatan.&lt;/p&gt;';
+}
+function esc(s){return s.replace(/[&amp;&lt;&gt;&quot;]/g,c=&gt;({'&amp;':'&amp;amp;','&lt;':'&amp;lt;','&gt;':'&amp;gt;','&quot;':'&amp;quot;'}[c]))}
+document.getElementById('f').onsubmit = async e =&gt; {
+  e.preventDefault();
+  await fetch('/api/notes',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({author:author.value,message:msg.value})});
+  msg.value=''; load();
+};
+load();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;&quot;#)
+}
+
+async fn health() -&gt; &amp;'static str {
+    &quot;OK&quot;
+}
+
+async fn list_notes(State(state): State&lt;AppState&gt;) -&gt; Result&lt;Json&lt;Vec&lt;Note&gt;&gt;, StatusCode&gt; {
+    let conn = state.db.lock().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let mut stmt = conn
+        .prepare(&quot;SELECT id, author, message, created_at FROM notes ORDER BY id DESC LIMIT 50&quot;)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    let rows = stmt
+        .query_map([], |r| {
+            Ok(Note {
+                id: r.get(0)?,
+                author: r.get(1)?,
+                message: r.get(2)?,
+                created_at: r.get(3)?,
+            })
+        })
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    let notes: Vec&lt;Note&gt; = rows.filter_map(Result::ok).collect();
+    Ok(Json(notes))
+}
+
+async fn create_note(
+    State(state): State&lt;AppState&gt;,
+    Json(payload): Json&lt;NewNote&gt;,
+) -&gt; Result&lt;StatusCode, StatusCode&gt; {
+    let author = payload.author.trim();
+    let message = payload.message.trim();
+    if author.is_empty() || message.is_empty() || author.len() &gt; 40 || message.len() &gt; 300 {
+        return Err(StatusCode::BAD_REQUEST);
+    }
+    let conn = state.db.lock().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    conn.execute(
+        &quot;INSERT INTO notes (author, message) VALUES (?1, ?2)&quot;,
+        params![author, message],
+    )
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(StatusCode::CREATED)
+}
+
+async fn delete_note(
+    State(state): State&lt;AppState&gt;,
+    Path(id): Path&lt;i64&gt;,
+) -&gt; Result&lt;StatusCode, StatusCode&gt; {
+    let conn = state.db.lock().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    conn.execute(&quot;DELETE FROM notes WHERE id = ?1&quot;, params![id])
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[tokio::main]
+async fn main() {
+    let db_path = std::env::var(&quot;DB_PATH&quot;).unwrap_or_else(|_| &quot;data.db&quot;.to_string());
+    let bind_addr = std::env::var(&quot;BIND_ADDR&quot;).unwrap_or_else(|_| &quot;127.0.0.1:{{PORT}}&quot;.to_string());
+
+    let state = AppState {
+        db: Arc::new(Mutex::new(init_db(&amp;db_path))),
+    };
+
+    let app = Router::new()
+        .route(&quot;/&quot;, get(index))
+        .route(&quot;/health&quot;, get(health))
+        .route(&quot;/api/notes&quot;, get(list_notes).post(create_note))
+        .route(&quot;/api/notes/:id&quot;, delete(delete_note))
+        .with_state(state);
+
+    let listener = tokio::net::TcpListener::bind(&amp;bind_addr)
+        .await
+        .expect(&quot;Gagal bind alamat server&quot;);
+    println!(&quot;🚀 {{APP_NAME}} berjalan di http://{}&quot;, bind_addr);
+    axum::serve(listener, app).await.unwrap();
+}"></code></pre>
+        </div>
+
+        <p>Uji coba dulu di PC/Laptop kamu dengan <code>cargo run</code>, lalu buka <code>http://127.0.0.1:<span class="cfg-port">3000</span></code> di browser untuk memastikan aplikasi berjalan mulus.</p>
+      </section>
+
+      <!-- STEP 4 -->
+      <section id="step-4" class="section step-section" data-step="4" data-searchable="tahap 4 cross compile aarch64 musl zigbuild docker scp deploy systemd service">
+        <div class="step-header">
+          <div>
+            <span class="step-badge">Tahap 4 dari 7</span>
+            <h2>Cross-Compile ke ARM64 &amp; Deploy ke OpenStick</h2>
+          </div>
+          <label class="done-toggle">
+            <input type="checkbox" class="step-check" data-step="4" />
+            <span>Tandai Selesai</span>
+          </label>
+        </div>
+
+        <p>
+          Target terbaik untuk OpenStick adalah <strong><code>aarch64-unknown-linux-musl</code></strong> karena menghasilkan binary <em>statically linked</em> — tidak akan pernah error <code>GLIBC_2.38 not found</code> meski versi Debian di OpenStick lebih tua dari PC kamu!
+        </p>
+
+        <h3>4.1 Pilih Metode Cross-Compile (di PC/Laptop)</h3>
+
+        <div class="tabs" data-tabs="compile">
+          <div class="tab-list" role="tablist">
+            <button class="tab-btn active" data-tab="zigbuild" role="tab" type="button">Cara 1: cargo-zigbuild (Direkomendasikan)</button>
+            <button class="tab-btn" data-tab="cross" role="tab" type="button">Cara 2: cross (Docker)</button>
+            <button class="tab-btn" data-tab="apt-gcc" role="tab" type="button">Cara 3: Linker Linux (Debian/Ubuntu)</button>
+          </div>
+
+          <div class="tab-panel active" data-panel="zigbuild">
+            <p class="tab-note">Paling praktis untuk Linux, macOS, maupun WSL2 tanpa perlu konfigurasi C cross-compiler yang rumit (cocok karena <code>rusqlite</code> memakai kode C).</p>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="code-lang">bash · PC/Laptop</span>
+                <button class="copy-btn" type="button">Salin</button>
+              </div>
+              <pre><code data-tpl="# 1. Pasang target ARM64 musl &amp; cargo-zigbuild (pastikan Zig sudah terpasang)
+rustup target add aarch64-unknown-linux-musl
+cargo install --locked cargo-zigbuild
+
+# 2. Build binary rilis statis untuk OpenStick
+cargo zigbuild --release --target aarch64-unknown-linux-musl
+
+# 3. Cek hasil &amp; ukuran binary (biasanya cuma 3-6 MB!)
+ls -lh target/aarch64-unknown-linux-musl/release/{{APP_NAME}}"></code></pre>
+            </div>
+          </div>
+
+          <div class="tab-panel" data-panel="cross">
+            <p class="tab-note">Jika kamu sudah memiliki Docker aktif di PC/Laptop, <code>cross</code> otomatis memakai container toolchain ARM64 siap pakai.</p>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="code-lang">bash · PC/Laptop</span>
+                <button class="copy-btn" type="button">Salin</button>
+              </div>
+              <pre><code data-tpl="cargo install cross --git https://github.com/cross-rs/cross
+cross build --release --target aarch64-unknown-linux-musl
+
+ls -lh target/aarch64-unknown-linux-musl/release/{{APP_NAME}}"></code></pre>
+            </div>
+          </div>
+
+          <div class="tab-panel" data-panel="apt-gcc">
+            <p class="tab-note">Untuk pengguna Ubuntu/Debian/WSL2 yang ingin memakai <code>musl-tools</code> atau <code>gcc-aarch64-linux-gnu</code> langsung.</p>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="code-lang">bash · Ubuntu/Debian PC</span>
+                <button class="copy-btn" type="button">Salin</button>
+              </div>
+              <pre><code data-tpl="sudo apt install -y gcc-aarch64-linux-gnu
+rustup target add aarch64-unknown-linux-gnu
+
+# Kompilasi dengan linker aarch64
+CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc \
+cargo build --release --target aarch64-unknown-linux-gnu"></code></pre>
+            </div>
+          </div>
+        </div>
+
+        <h3>4.2 Kirim Binary ke OpenStick via <code>scp</code></h3>
+        <div class="code-block">
+          <div class="code-head">
+            <span class="code-lang">bash · PC/Laptop</span>
+            <button class="copy-btn" type="button">Salin</button>
+          </div>
+          <pre><code data-tpl="# Buat folder aplikasi di OpenStick
+ssh {{SSH_USER}}@{{OPENSTICK_IP}} &quot;sudo mkdir -p /opt/{{APP_NAME}}/data &amp;&amp; sudo chown -R {{SSH_USER}}:{{SSH_USER}} /opt/{{APP_NAME}}&quot;
+
+# Salin file binary hasil build
+scp target/aarch64-unknown-linux-musl/release/{{APP_NAME}} {{SSH_USER}}@{{OPENSTICK_IP}}:/opt/{{APP_NAME}}/{{APP_NAME}}"></code></pre>
+        </div>
+
+        <h3>4.3 Buat Service <code>systemd</code> agar Jalan Otomatis Saat Boot</h3>
+        <p>Masuk ke SSH OpenStick, lalu daftarkan aplikasi sebagai service yang otomatis hidup saat modem dicolok listrik dan langsung restart jika terjadi error:</p>
+
+        <div class="code-block">
+          <div class="code-head">
+            <span class="code-lang">bash · OpenStick</span>
+            <button class="copy-btn" type="button">Salin</button>
+          </div>
+          <pre><code data-tpl="chmod +x /opt/{{APP_NAME}}/{{APP_NAME}}
+
+sudo tee /etc/systemd/system/{{APP_NAME}}.service &gt; /dev/null &lt;&lt;'EOF'
+[Unit]
+Description=OpenStick Rust + SQLite Mini Web Host ({{APP_NAME}})
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/{{APP_NAME}}
+Environment=DB_PATH=/opt/{{APP_NAME}}/data/app.db
+Environment=BIND_ADDR=127.0.0.1:{{PORT}}
+ExecStart=/opt/{{APP_NAME}}/{{APP_NAME}}
+Restart=always
+RestartSec=3
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now {{APP_NAME}}
+
+# Uji coba lokal di OpenStick
+curl -i http://127.0.0.1:{{PORT}}/health"></code></pre>
+        </div>
+
+        <p>Jika muncul <code>HTTP/1.1 200 OK</code> dan teks <code>OK</code>, server Rust + SQLite kamu sudah aktif dengan sangat hemat RAM di dalam modem!</p>
+      </section>
+
+      <!-- STEP 5 -->
+      <section id="step-5" class="section step-section" data-step="5" data-searchable="tahap 5 beli domain murah my.id biz.id web.id cloudflare nameserver dns ssl tls https">
+        <div class="step-header">
+          <div>
+            <span class="step-badge">Tahap 5 dari 7</span>
+            <h2>Beli Domain Murah &amp; Hubungkan ke Cloudflare</h2>
+          </div>
+          <label class="done-toggle">
+            <input type="checkbox" class="step-check" data-step="5" />
+            <span>Tandai Selesai</span>
+          </label>
+        </div>
+
+        <p>
+          Untuk memakai Cloudflare Tunnel dengan alamat cantik (seperti <code><span class="cfg-domain">app.domainku.my.id</span></code>), kamu cukup membeli domain murah setahun sekali — tidak perlu membeli hosting atau paket DNS tambahan dari registrar.
+        </p>
+
+        <div class="domain-grid">
+          <div class="card domain-card">
+            <div class="domain-ext">.my.id</div>
+            <div class="domain-price">~Rp15rb – Rp25rb / thn</div>
+            <p>Pilihan paling populer &amp; hemat di Indonesia, perpanjangan tetap murah.</p>
+          </div>
+          <div class="card domain-card">
+            <div class="domain-ext">.biz.id / .web.id</div>
+            <div class="domain-price">~Rp15rb – Rp35rb / thn</div>
+            <p>Cocok untuk web bisnis mini, portofolio, atau tool internal.</p>
+          </div>
+          <div class="card domain-card">
+            <div class="domain-ext">.xyz / .ovh</div>
+            <div class="domain-price">~Rp25rb – Rp65rb / thn</div>
+            <p>Ekstensi global yang sering promo tahun pertama di registrar lokal/global.</p>
+          </div>
+        </div>
+
+        <h3>Langkah Menghubungkan Domain ke Cloudflare (Gratis)</h3>
+        <ol class="step-ol">
+          <li>
+            <strong>Daftar / Login Cloudflare:</strong> Buka <a href="https://dash.cloudflare.com" target="_blank" rel="noopener noreferrer">dash.cloudflare.com</a> dan buat akun gratis.
+          </li>
+          <li>
+            <strong>Tambah Domain (Add a domain):</strong> Masukkan root domain kamu (misal <code>domainku.my.id</code>) → pilih paket <strong>Free ($0)</strong>.
+          </li>
+          <li>
+            <strong>Ganti Nameserver di Registrar:</strong> Cloudflare akan memberikan 2 alamat nameserver (contoh: <code>ada.ns.cloudflare.com</code> dan <code>bob.ns.cloudflare.com</code>). Masuk ke dashboard tempat kamu membeli domain (Rumahweb, DomaiNesia, IDCloudHost, Niagahoster, Namecheap, dll.), ubah <em>Nameserver</em> menjadi 2 alamat dari Cloudflare tersebut.
+          </li>
+          <li>
+            <strong>Tunggu Status Active:</strong> Biasanya hanya butuh 5–30 menit hingga Cloudflare mengirim email bahwa domain sudah aktif.
+          </li>
+          <li>
+            <strong>Atur SSL/TLS:</strong> Di menu <em>SSL/TLS → Overview</em> pilih mode <strong>Full</strong>, lalu di <em>Edge Certificates</em> aktifkan <strong>Always Use HTTPS</strong> agar semua pengunjung otomatis terenkripsi gembok hijau HTTPS.
+          </li>
+        </ol>
+      </section>
+
+      <!-- STEP 6 -->
+      <section id="step-6" class="section step-section" data-step="6" data-searchable="tahap 6 cloudflare tunnel cloudflared arm64 zero trust token config yml http2 quic cgnat">
+        <div class="step-header">
+          <div>
+            <span class="step-badge">Tahap 6 dari 7</span>
+            <h2>Setup Cloudflare Tunnel (<code>cloudflared</code>) Anti-CGNAT</h2>
+          </div>
+          <label class="done-toggle">
+            <input type="checkbox" class="step-check" data-step="6" />
+            <span>Tandai Selesai</span>
+          </label>
+        </div>
+
+        <p>
+          Inilah kunci utamanya: <code>cloudflared</code> di OpenStick membuka koneksi keluar (<em>outbound</em>) terenkripsi ke jaringan Cloudflare. Jadi meskipun internet Wi-Fi rumah atau 4G kamu berada di belakang <strong>CGNAT</strong> dan tidak punya IP Publik, website tetap bisa diakses dari seluruh dunia lewat HTTPS!
+        </p>
+
+        <h3>6.1 Pasang Binary <code>cloudflared</code> ARM64 di OpenStick</h3>
+        <div class="code-block">
+          <div class="code-head">
+            <span class="code-lang">bash · OpenStick</span>
+            <button class="copy-btn" type="button">Salin</button>
+          </div>
+          <pre><code data-tpl="# Unduh binary resmi cloudflared untuk ARM64
+curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64 \
+  -o /tmp/cloudflared
+
+sudo install -m 755 /tmp/cloudflared /usr/local/bin/cloudflared
+rm -f /tmp/cloudflared
+
+# Cek versi untuk memastikan binary berjalan normal
+cloudflared --version"></code></pre>
+        </div>
+
+        <h3>6.2 Pilih Cara Menghubungkan Tunnel</h3>
+
+        <div class="tabs" data-tabs="tunnel">
+          <div class="tab-list" role="tablist">
+            <button class="tab-btn active" data-tab="dashboard" role="tab" type="button">Cara 1: Zero Trust Dashboard / Token (Termudah)</button>
+            <button class="tab-btn" data-tab="cli" role="tab" type="button">Cara 2: CLI &amp; File config.yml</button>
+          </div>
+
+          <div class="tab-panel active" data-panel="dashboard">
+            <ol class="step-ol compact">
+              <li>Buka <a href="https://one.dash.cloudflare.com" target="_blank" rel="noopener noreferrer">Cloudflare Zero Trust Dashboard</a> (gratis; verifikasi metode pembayaran/kartu debit virtual mungkin diminta saat aktivasi awal Zero Trust Free, tagihan tetap $0).</li>
+              <li>Masuk ke menu <strong>Networks → Tunnels → Create a tunnel</strong>.</li>
+              <li>Pilih konektor <strong>Cloudflared</strong>, beri nama <code><span class="cfg-tunnel">openstick-tunnel</span></code>, lalu klik <strong>Save tunnel</strong>.</li>
+              <li>Salin perintah token yang muncul, lalu jalankan di OpenStick:</li>
+            </ol>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="code-lang">bash · OpenStick</span>
+                <button class="copy-btn" type="button">Salin</button>
+              </div>
+              <pre><code data-tpl="# Ganti &lt;TOKEN_DARI_DASHBOARD&gt; dengan token tunnel milikmu
+sudo cloudflared service install &lt;TOKEN_DARI_DASHBOARD&gt;
+
+# Cek status service cloudflared
+sudo systemctl status cloudflared --no-pager"></code></pre>
+            </div>
+
+            <ol class="step-ol compact" start="5">
+              <li>Kembali ke Dashboard Cloudflare → tab <strong>Public Hostname → Add a public hostname</strong>:
+                <ul>
+                  <li><strong>Subdomain &amp; Domain:</strong> <code><span class="cfg-domain">app.domainku.my.id</span></code></li>
+                  <li><strong>Service Type:</strong> <code>HTTP</code></li>
+                  <li><strong>URL:</strong> <code>127.0.0.1:<span class="cfg-port">3000</span></code></li>
+                </ul>
+              </li>
+              <li>Klik <strong>Save hostname</strong>. Dalam hitungan detik, buka <code>https://<span class="cfg-domain">app.domainku.my.id</span></code> — website dari modem OpenStick sudah LIVE! 🎉</li>
+            </ol>
+          </div>
+
+          <div class="tab-panel" data-panel="cli">
+            <p class="tab-note">Cocok jika tidak ingin mengaktifkan Dashboard Zero Trust sama sekali — 100% dikelola dari terminal OpenStick tanpa kartu pembayaran.</p>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="code-lang">bash · OpenStick</span>
+                <button class="copy-btn" type="button">Salin</button>
+              </div>
+              <pre><code data-tpl="# 1. Login Cloudflare (salin URL yang muncul ke browser HP/PC lalu pilih domainmu)
+cloudflared tunnel login
+
+# 2. Buat tunnel baru (catat TUNNEL_UUID yang tampil)
+cloudflared tunnel create {{TUNNEL_NAME}}
+
+# 3. Buat DNS CNAME otomatis ke domain kamu
+cloudflared tunnel route dns {{TUNNEL_NAME}} {{DOMAIN}}
+
+# 4. Buat file konfigurasi /etc/cloudflared/config.yml
+# Ganti &lt;TUNNEL_UUID&gt; dengan UUID hasil langkah ke-2
+sudo mkdir -p /etc/cloudflared
+sudo tee /etc/cloudflared/config.yml &gt; /dev/null &lt;&lt;'EOF'
+tunnel: &lt;TUNNEL_UUID&gt;
+credentials-file: /root/.cloudflared/&lt;TUNNEL_UUID&gt;.json
+protocol: http2
+
+ingress:
+  - hostname: {{DOMAIN}}
+    service: http://127.0.0.1:{{PORT}}
+  - service: http_status:404
+EOF
+
+# 5. Pasang &amp; aktifkan sebagai systemd service
+sudo cloudflared --config /etc/cloudflared/config.yml service install
+sudo systemctl enable --now cloudflared"></code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-tip">
+          <div class="callout-title">📶 Tip Khusus Jaringan 4G / ISP Tertentu: Pakai <code>--protocol http2</code></div>
+          <p>
+            Secara default <code>cloudflared</code> memakai protokol <strong>QUIC (UDP port 7844)</strong>. Beberapa operator seluler atau router Wi-Fi membatasi trafik UDP sehingga tunnel sering putus-nyambung. Jika itu terjadi, paksa mode TCP via <code>protocol: http2</code> (pada <code>config.yml</code>) atau tambahkan flag <code>--protocol http2</code> di service systemd!
+          </p>
+        </div>
+      </section>
+
+      <!-- STEP 7 -->
+      <section id="step-7" class="section step-section" data-step="7" data-searchable="tahap 7 monitoring suhu temperatur ram backup sqlite cron keamanan ssh waf cloudflare">
+        <div class="step-header">
+          <div>
+            <span class="step-badge">Tahap 7 dari 7</span>
+            <h2>Monitoring, Backup SQLite &amp; Keamanan 24/7</h2>
+          </div>
+          <label class="done-toggle">
+            <input type="checkbox" class="step-check" data-step="7" />
+            <span>Tandai Selesai</span>
+          </label>
+        </div>
+
+        <h3>7.1 Script Cek Kesehatan OpenStick (Suhu, RAM, Service)</h3>
+        <p>Jalankan perintah ringkas ini kapan saja untuk memantau kondisi modem server kamu:</p>
+
+        <div class="code-block">
+          <div class="code-head">
+            <span class="code-lang">bash · OpenStick</span>
+            <button class="copy-btn" type="button">Salin</button>
+          </div>
+          <pre><code data-tpl="# Cek suhu SoC (MSM8916 normalnya 45°C - 68°C; &gt;75°C sebaiknya tambah heatsink)
+awk '{printf &quot;Suhu CPU : %.1f °C\n&quot;, $1/1000}' /sys/class/thermal/thermal_zone0/temp
+
+# Cek sisa RAM &amp; ZRAM
+free -h
+
+# Cek penggunaan RAM khusus aplikasi Rust &amp; cloudflared
+ps -eo pid,comm,rss --sort=-rss | grep -E &quot;{{APP_NAME}}|cloudflared&quot;
+
+# Cek status kedua service utama
+systemctl is-active {{APP_NAME}} cloudflared"></code></pre>
+        </div>
+
+        <h3>7.2 Backup SQLite Aman (Jangan Pakai <code>cp</code> Biasa!)</h3>
+        <p>
+          Karena kita mengaktifkan <strong>WAL mode</strong>, menyalin file <code>app.db</code> langsung dengan <code>cp</code> saat ada transaksi tulis bisa menyebabkan file backup korup. Gunakan perintah <code>.backup</code> bawaan SQLite yang aman secara atomik:
+        </p>
+
+        <div class="code-block">
+          <div class="code-head">
+            <span class="code-lang">bash · OpenStick (Cron Harian)</span>
+            <button class="copy-btn" type="button">Salin</button>
+          </div>
+          <pre><code data-tpl="# Buat script backup harian ke /opt/{{APP_NAME}}/backups
+mkdir -p /opt/{{APP_NAME}}/backups
+
+cat &lt;&lt;'EOF' &gt; /opt/{{APP_NAME}}/backup.sh
+#!/bin/bash
+set -e
+STAMP=$(date +%Y%m%d-%H%M)
+OUT=&quot;/opt/{{APP_NAME}}/backups/app-${STAMP}.db&quot;
+sqlite3 /opt/{{APP_NAME}}/data/app.db &quot;.backup '${OUT}'&quot;
+gzip -f &quot;${OUT}&quot;
+# Simpan hanya 7 backup terakhir agar eMMC tidak penuh
+find /opt/{{APP_NAME}}/backups -name &quot;app-*.db.gz&quot; -mtime +7 -delete
+EOF
+
+chmod +x /opt/{{APP_NAME}}/backup.sh
+
+# Jadwalkan jalan tiap jam 03:00 pagi
+(crontab -l 2&gt;/dev/null; echo &quot;0 3 * * * /opt/{{APP_NAME}}/backup.sh&quot;) | crontab -"></code></pre>
+        </div>
+
+        <h3>7.3 Checklist Keamanan Mini Server</h3>
+        <div class="security-grid">
+          <div class="card">
+            <h4>🔒 Bind Hanya di <code>127.0.0.1</code></h4>
+            <p>Aplikasi Rust hanya menerima koneksi lokal dari <code>cloudflared</code>, tidak terbuka langsung ke jaringan publik.</p>
+          </div>
+          <div class="card">
+            <h4>🔑 SSH Pakai Public Key</h4>
+            <p>Ganti password default Debian OpenStick dan aktifkan login <code>ssh-copy-id</code>, lalu nonaktifkan <code>PasswordAuthentication</code> jika perlu.</p>
+          </div>
+          <div class="card">
+            <h4>🛡️ Cloudflare WAF &amp; Caching</h4>
+            <p>Aktifkan <em>Bot Fight Mode</em> gratis dan atur <em>Cache Rules</em> untuk aset statis agar beban CPU OpenStick makin ringan.</p>
+          </div>
+          <div class="card">
+            <h4>🌡️ Pendinginan Fisik</h4>
+            <p>Tempel heatsink aluminium kecil di atas shield SoC/PMIC dengan thermal tape agar performa tidak <em>thermal throttling</em>.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TROUBLESHOOTING SECTION -->
+      <section id="troubleshooting" class="section" data-searchable="troubleshooting error faq masalah glibc not found 502 bad gateway overheat panas wifi putus cloudflared gagal boot">
+        <div class="section-head">
+          <span class="eyebrow">Solusi Cepat</span>
+          <h2>Troubleshooting &amp; FAQ OpenStick</h2>
+          <p>Kendala paling sering ditemui saat membangun mini hosting di modem OpenStick beserta solusinya.</p>
+        </div>
+
+        <div class="accordion" id="faqAccordion">
+          <details class="acc-item" open>
+            <summary>Error <code>version 'GLIBC_2.38' not found</code> saat menjalankan binary Rust di OpenStick</summary>
+            <div class="acc-body">
+              <p>Ini terjadi karena kamu mengompilasi dengan target <code>gnu</code> di PC yang glibc-nya lebih baru daripada Debian di OpenStick. Solusinya: kompilasi ulang dengan target statis <strong><code>aarch64-unknown-linux-musl</code></strong> (menggunakan <code>cargo-zigbuild</code> atau <code>cross</code> seperti di Tahap 4).</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Website muncul <code>502 Bad Gateway</code> dari Cloudflare</summary>
+            <div class="acc-body">
+              <p>Artinya Cloudflare Tunnel berhasil terhubung ke OpenStick, tetapi tidak bisa menghubungi web server lokal. Cek dua hal:</p>
+              <ul>
+                <li>Jalankan <code>systemctl status <span class="cfg-app">mini-host</span></code> — pastikan statusnya <code>active (running)</code>.</li>
+                <li>Pastikan port di Public Hostname Cloudflare (<code>127.0.0.1:<span class="cfg-port">3000</span></code>) sama persis dengan <code>BIND_ADDR</code> di file systemd.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary><code>cloudflared</code> gagal menyambung setelah OpenStick mati lampu / reboot</summary>
+            <div class="acc-body">
+              <p>Saat boot, <code>cloudflared</code> kadang mulai lebih cepat daripada koneksi Wi-Fi. Pastikan override systemd menambahkan <code>Restart=always</code> dan <code>RestartSec=5</code>:</p>
+              <pre><code>sudo systemctl edit cloudflared
+# Tambahkan:
+[Service]
+Restart=always
+RestartSec=5</code></pre>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Tunnel sering putus-nyambung di jaringan 4G / Wi-Fi tertentu</summary>
+            <div class="acc-body">
+              <p>ISP tertentu membatasi paket UDP QUIC port 7844. Paksa <code>cloudflared</code> menggunakan TCP HTTP/2 dengan menambahkan argumen <code>--protocol http2</code> pada <code>ExecStart</code> di <code>/etc/systemd/system/cloudflared.service</code>, lalu jalankan <code>sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart cloudflared</code>.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>OpenStick terasa sangat panas atau tiba-tiba restart sendiri</summary>
+            <div class="acc-body">
+              <p>Dua penyebab utama: (1) Adaptor USB tidak stabil / kurang arus — gunakan charger <strong>5V 2A</strong> asli dan kabel pendek. (2) Casing plastik menahan panas — buka casing dan pasang heatsink aluminium 20x20mm di atas kaleng shield chip MSM8916.</p>
+            </div>
+          </details>
+
+          <details class="acc-item">
+            <summary>Berapa trafik pengunjung yang kuat ditangani OpenStick + Rust + SQLite?</summary>
+            <div class="acc-body">
+              <p>Untuk web dinamis ringan (blog, portofolio, link-in-bio, API webhook bot Telegram/WhatsApp, dashboard IoT, toko katalog kecil), kombinasi Rust + SQLite WAL + Cloudflare CDN sanggup melayani <strong>puluhan ribu kunjungan per hari</strong> dengan sangat lancar, selama aset gambar/CSS/JS di-cache oleh Cloudflare.</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <p>Dibuat dengan 🦀 &amp; ☕ untuk komunitas self-hosting hemat daya Indonesia · <strong>OpenStick + Rust + SQLite + Cloudflare Tunnel</strong></p>
+        <p class="footer-sub">Buka repository: <a href="https://github.com/atzartech-prog/openstick-rust-hosting" target="_blank" rel="noopener noreferrer">github.com/atzartech-prog/openstick-rust-hosting</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Config Personalizer Modal -->
+  <div class="modal-overlay hidden" id="configModal" role="dialog" aria-modal="true" aria-labelledby="configModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="configModalTitle">⚙️ Sesuaikan Konfigurasi Kamu</h3>
+        <button id="closeConfigModal" class="icon-btn" aria-label="Tutup modal">&times;</button>
+      </div>
+      <p class="modal-desc">Isi detail di bawah — semua perintah SSH, <code>Cargo.toml</code>, <code>systemd</code>, dan Cloudflare Tunnel di halaman ini akan otomatis diperbarui!</p>
+
+      <form id="configForm" class="config-form">
+        <div class="form-field">
+          <label for="cfgDomain">Domain / Subdomain Kamu</label>
+          <input type="text" id="cfgDomain" placeholder="app.domainku.my.id" required />
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="cfgSshUser">User SSH OpenStick</label>
+            <input type="text" id="cfgSshUser" placeholder="root" required />
+          </div>
+          <div class="form-field">
+            <label for="cfgIp">IP Lokal OpenStick</label>
+            <input type="text" id="cfgIp" placeholder="192.168.68.1" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="cfgAppName">Nama Aplikasi / Binary</label>
+            <input type="text" id="cfgAppName" placeholder="mini-host" pattern="[a-zA-Z0-9_-]+" required />
+          </div>
+          <div class="form-field">
+            <label for="cfgPort">Port Lokal Rust</label>
+            <input type="number" id="cfgPort" min="1024" max="65535" placeholder="3000" required />
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="cfgTunnel">Nama Cloudflare Tunnel</label>
+          <input type="text" id="cfgTunnel" placeholder="openstick-tunnel" pattern="[a-zA-Z0-9_-]+" required />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="resetConfigBtn" class="btn btn-outline">Reset Default</button>
+          <button type="submit" class="btn btn-primary">Simpan &amp; Terapkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
